@@ -9,12 +9,24 @@ const db = {
 };
 
 const server = createServer((req, res) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
   const reqURL = req.url;
   const reqMethod = req.method;
 
   let response = {
     status: 200,
   };
+
+  const headers = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "OPTIONS, POST, PUT, GET, DELETE",
+    "Access-Control-Allow-Headers": "Content-Type",
+  };
+  if (reqMethod === "OPTIONS") {
+    res.writeHead(204, headers);
+    res.end();
+    return;
+  }
 
   // GET api/tasks
   if (reqMethod === "GET" && reqURL === "/favicon") {
@@ -69,9 +81,13 @@ const server = createServer((req, res) => {
     req.on("end", () => {
       const bodyParser = JSON.parse(body);
       db.tasks.map((_task) => {
-        _task.id === id ? (_task.title = bodyParser.title) : _task;
+        if (_task.id === id) {
+          _task.title = bodyParser.title;
+          response.data = _task;
+        } else {
+          response.data = { message: "Edit failed!" };
+        }
       });
-      response.data = { message: "Edit successfully!" };
       serverResponse(res, response);
     });
     return;
@@ -91,7 +107,12 @@ server.listen(PORT, "127.0.0.1", () => {
 });
 
 function serverResponse(res, data) {
-  res.writeHead(data.status, { "Content-Type": "application/json" });
+  const headers = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "OPTIONS, POST, GET, DELETE",
+    "Access-Control-Allow-Headers": "Content-Type",
+  };
+  res.writeHead(data.status, headers);
   res.end(JSON.stringify(data));
 }
 function serverResponseIgnoreFavicon(res, status) {
